@@ -9,9 +9,20 @@ function Ipod({ screen, alt }) {
         className="ipod-photo"
         src={`${base}shots/ipod-nano7.jpg`}
         alt=""
+        width="488"
+        height="931"
+        decoding="async"
         draggable="false"
       />
-      <img className="ipod-screen" src={screen} alt={alt} draggable="false" />
+      <img
+        className="ipod-screen"
+        src={screen}
+        alt={alt}
+        width="240"
+        height="432"
+        decoding="async"
+        draggable="false"
+      />
     </div>
   );
 }
@@ -20,19 +31,35 @@ function Ipod({ screen, alt }) {
 export default function Carousel({ title, shots }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [inView, setInView] = useState(true);
+  const rootRef = useRef(null);
   const startX = useRef(null);
   const count = shots.length;
   const go = (step) => setIndex((i) => (i + step + count) % count);
 
   useEffect(() => {
-    if (paused) return;
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver !== "function") return;
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.1 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (paused || !inView) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setTimeout(() => setIndex((i) => (i + 1) % count), 3800);
+    const timer = setTimeout(() => {
+      if (!document.hidden) setIndex((i) => (i + 1) % count);
+    }, 3800);
     return () => clearTimeout(timer);
-  }, [index, paused, count]);
+  }, [index, paused, inView, count]);
 
   return (
     <div
+      ref={rootRef}
       className="carousel"
       data-reveal
       aria-roledescription="carousel"
@@ -45,8 +72,10 @@ export default function Carousel({ title, shots }) {
         onPointerDown={(e) => (startX.current = e.clientX)}
         onPointerUp={(e) => {
           const moved = e.clientX - (startX.current ?? e.clientX);
+          startX.current = null;
           if (Math.abs(moved) > 40) go(moved < 0 ? 1 : -1);
         }}
+        onPointerCancel={() => (startX.current = null)}
       >
         {shots.map((shot, i) => {
           // Shortest way around the loop: ..., -1, 0, 1, ...

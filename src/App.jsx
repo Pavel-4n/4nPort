@@ -1,11 +1,6 @@
 import { useState, useEffect } from "react";
 import "@zakisheriff/liquid-glass/styles.css";
-import {
-  LiquidGlassFilter,
-  GlassButton,
-  GlassSwitch,
-  GlassTabDock,
-} from "@zakisheriff/liquid-glass";
+import { GlassButton, GlassSwitch } from "@zakisheriff/liquid-glass";
 import Sky from "./Sky.jsx";
 import Carousel from "./Carousel.jsx";
 
@@ -56,41 +51,139 @@ const projects = [
 
 // Sample text: replace with your real plans.
 const forecast = [
-  ["Today", "🎧", "Tuning EQ presets by ear"],
-  ["Soon", "📚", "More translation polish for Folio 7"],
-  ["Later", "🛠️", "Another tiny NanoApp"],
-  ["Someday", "✨", "Something for an even older iPod"],
+  ["Today", "Tuning EQ presets by ear"],
+  ["Soon", "More translation polish for Folio 7"],
+  ["Later", "Another tiny NanoApp"],
+  ["Someday", "Something for an even older iPod"],
 ];
 
-const bands = [
-  ["60", 9],
-  ["230", -4],
-  ["910", -7],
-  ["3.6k", -2],
-  ["14k", 4],
+const eqPresets = [
+  {
+    name: "Bass Booster",
+    bands: [
+      ["60", 9],
+      ["230", -4],
+      ["910", -7],
+      ["3.6k", -2],
+      ["14k", 4],
+    ],
+  },
+  {
+    name: "Flat",
+    bands: [
+      ["60", 0],
+      ["230", 0],
+      ["910", 0],
+      ["3.6k", 0],
+      ["14k", 0],
+    ],
+  },
+  {
+    name: "Vocal",
+    bands: [
+      ["60", -3],
+      ["230", -1],
+      ["910", 5],
+      ["3.6k", 6],
+      ["14k", 1],
+    ],
+  },
+  {
+    name: "Acoustic",
+    bands: [
+      ["60", 4],
+      ["230", 2],
+      ["910", -1],
+      ["3.6k", 3],
+      ["14k", 5],
+    ],
+  },
+  {
+    name: "Late Night",
+    bands: [
+      ["60", 5],
+      ["230", 3],
+      ["910", 0],
+      ["3.6k", -3],
+      ["14k", -4],
+    ],
+  },
+];
+
+const changelogRepos = [
+  { repo: "Pavel-4n/ipodnano7-customEQ", label: "Custom EQ" },
+  { repo: "Pavel-4n/nano7-reader-English", label: "Folio 7" },
+];
+
+function formatCommitDate(iso) {
+  try {
+    return new Date(iso).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    return "";
+  }
+}
+
+const devices = [
+  {
+    name: "iPod nano 7",
+    meta: "Purple · 2012",
+    details: [
+      ["Role", "Primary NanoApps test device"],
+      ["Projects", "Custom EQ · Folio 7"],
+    ],
+  },
+  {
+    name: "MacBook Pro",
+    meta: "2011",
+    details: [
+      ["Era", "Classic unibody Intel Mac"],
+      ["Role", "Legacy tools & tinkering"],
+    ],
+  },
+  {
+    name: "iPhone 5s",
+    meta: "White",
+    details: [
+      ["Chip", "Apple A7 (64-bit)"],
+      ["Status", "In the collection"],
+    ],
+  },
+  {
+    name: "iPhone 5",
+    meta: "Slate · 64 GB",
+    details: [
+      ["OS", "iOS 6"],
+      ["Note", "Classic skeuomorphic iOS"],
+    ],
+  },
+  {
+    name: "iPhone 11",
+    meta: "iOS 27.0.1",
+    details: [
+      ["Status", "Waiting for jailbreak"],
+      ["Note", "Kept on current firmware"],
+    ],
+  },
+  {
+    name: "iPad (A16)",
+    meta: "iOS 27.2.1",
+    details: [
+      ["Status", "Waiting for jailbreak"],
+      ["Note", "Kept on current firmware"],
+    ],
+  },
 ];
 
 const navItems = [
   { id: "top", label: "Overview" },
   { id: "custom-eq", label: "Custom EQ" },
   { id: "folio-7", label: "Folio 7" },
+  { id: "devices", label: "Devices" },
   { id: "about", label: "About" },
 ];
-
-const icon = (d) => (
-  <svg className="dock-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d={d} />
-  </svg>
-);
-
-const dockItems = [
-  { label: "Home", icon: icon("M4 11 12 4l8 7v9h-5v-6H9v6H4Z") },
-  { label: "EQ", icon: icon("M6 4v16M12 4v16M18 4v16M4 15h4M10 8h4M16 13h4") },
-  { label: "Folio", icon: icon("M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14") },
-  { label: "About", icon: icon("M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8c1-4 4-6 8-6s7 2 8 6") },
-];
-
-const searchGlyph = icon("M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Zm4.7-1.8L20 20");
 
 // Saved choices; storage can be blocked, so both calls may fail quietly.
 const load = (key) => {
@@ -124,15 +217,44 @@ function FlyText({ text }) {
 export default function App() {
   const [darkMode, setDarkMode] = useState(() => load("theme") !== "light");
   const [activeId, setActiveId] = useState("top");
+  const [presetIndex, setPresetIndex] = useState(0);
+  const [commits, setCommits] = useState([]);
+  const [commitsState, setCommitsState] = useState("loading");
+  const activePreset = eqPresets[presetIndex];
 
-  const [query, setQuery] = useState("");
-  const needle = query.trim().toLowerCase();
-  const matches = projects.filter((p) =>
-    [p.title, p.meta, ...p.body, ...p.details.flat()]
-      .join(" ")
-      .toLowerCase()
-      .includes(needle),
-  );
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all(
+      changelogRepos.map(async ({ repo, label }) => {
+        const res = await fetch(
+          `https://api.github.com/repos/${repo}/commits?per_page=3`,
+          { signal: controller.signal },
+        );
+        if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+        const data = await res.json();
+        return data.map((item) => ({
+          id: item.sha,
+          repo: label,
+          message: item.commit.message.split("\n")[0],
+          date: item.commit.author.date,
+          url: item.html_url,
+        }));
+      }),
+    )
+      .then((lists) => {
+        const merged = lists
+          .flat()
+          .sort((a, b) => new Date(b.date) - new Date(a.date))
+          .slice(0, 6);
+        setCommits(merged);
+        setCommitsState("ready");
+      })
+      .catch((err) => {
+        if (err.name === "AbortError") return;
+        setCommitsState("error");
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute(
@@ -145,28 +267,59 @@ export default function App() {
     save("theme", darkMode ? "dark" : "light");
   }, [darkMode]);
 
-  // Scroll blur, parallax and active nav link (CSS variables avoid re-renders)
+  // Active nav link on scroll: rAF-throttled using cached offsets (no forced reflows or <html> mutations)
   useEffect(() => {
-    const onScroll = () => {
-      const root = document.documentElement.style;
-      const y = window.scrollY;
-      root.setProperty("--scroll-progress", Math.min(y / 420, 1).toFixed(3));
-      root.setProperty("--scroll-y", Math.min(y, 1600).toFixed(0));
+    let sectionTops = [];
+    let maxScroll = 0;
+    let rafId = 0;
 
-      const atEnd =
-        window.innerHeight + y >= document.documentElement.scrollHeight - 4;
-      let current = "top";
-      for (const { id } of navItems) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top < window.innerHeight * 0.4) {
-          current = id;
-        }
-      }
-      setActiveId(atEnd ? navItems[navItems.length - 1].id : current);
+    const measure = () => {
+      sectionTops = navItems
+        .map(({ id }) => {
+          const el = document.getElementById(id);
+          return el ? { id, top: el.offsetTop } : null;
+        })
+        .filter(Boolean);
+      maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
     };
-    onScroll();
+
+    const updateActive = () => {
+      rafId = 0;
+      const y = window.scrollY;
+      if (y >= maxScroll - 4) {
+        setActiveId(navItems[navItems.length - 1].id);
+        return;
+      }
+      const threshold = y + window.innerHeight * 0.4;
+      let current = "top";
+      for (const item of sectionTops) {
+        if (item.top < threshold) current = item.id;
+      }
+      setActiveId(current);
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(updateActive);
+    };
+
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
+
+    measure();
+    updateActive();
+    document.fonts?.ready.then(onResize);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
   }, []);
 
   // Fly-in on scroll: elements replay each time they re-enter from below
@@ -195,7 +348,7 @@ export default function App() {
   };
 
   return (
-    <LiquidGlassFilter>
+    <>
       <Sky />
 
       <nav className="navbar">
@@ -286,10 +439,9 @@ export default function App() {
         <section className="card" data-reveal>
           <h2 className="card-title">Up next</h2>
           <ul className="rows">
-            {forecast.map(([when, icon, what], i) => (
+            {forecast.map(([when, what], i) => (
               <li key={when} className="row" style={{ "--i": i }}>
                 <span className="row-key">{when}</span>
-                <span aria-hidden="true">{icon}</span>
                 <span className="row-value">{what}</span>
               </li>
             ))}
@@ -301,50 +453,73 @@ export default function App() {
             key={project.id}
             id={project.id}
             className="project"
-            hidden={!matches.includes(project)}
           >
-            <div className="card" data-reveal>
-              <h2 className="section-title">
-                <FlyText text={project.title} />
-              </h2>
-              <div className="section-meta">{project.meta}</div>
-              {project.body.map((paragraph, i) => (
-                <p key={i} className="section-body">
-                  {paragraph}
-                </p>
-              ))}
-              <div className="actions">
-                <GlassButton
-                  href={project.url}
-                  variant="tinted"
-                  tint="var(--mint)"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  View on GitHub
-                </GlassButton>
+            <div className="project-info">
+              <div className="card" data-reveal>
+                <h2 className="section-title">
+                  <FlyText text={project.title} />
+                </h2>
+                <div className="section-meta">{project.meta}</div>
+                {project.body.map((paragraph, i) => (
+                  <p key={i} className="section-body">
+                    {paragraph}
+                  </p>
+                ))}
+                <div className="actions">
+                  <GlassButton
+                    href={project.url}
+                    variant="tinted"
+                    tint="var(--mint)"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    View on GitHub
+                  </GlassButton>
+                </div>
+              </div>
+
+              <div className="card" data-reveal>
+                <h3 className="card-title">Details</h3>
+                <ul className="rows">
+                  {project.details.map(([key, value], i) => (
+                    <li key={key} className="row" style={{ "--i": i }}>
+                      <span className="row-key">{key}</span>
+                      <span className="row-value">{value}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
 
-            <Carousel title={project.title} shots={project.shots} />
-
-            <div className="card" data-reveal>
-              <h3 className="card-title">Details</h3>
-              <ul className="rows">
-                {project.details.map(([key, value], i) => (
-                  <li key={key} className="row" style={{ "--i": i }}>
-                    <span className="row-key">{key}</span>
-                    <span className="row-value">{value}</span>
-                  </li>
-                ))}
-              </ul>
+            <div className="project-media">
+              <Carousel title={project.title} shots={project.shots} />
             </div>
 
             {project.id === "custom-eq" && (
-              <div className="card" data-reveal>
-                <h3 className="card-title">Bass Booster</h3>
+              <div className="card project-full" data-reveal>
+                <div className="eq-header">
+                  <h3 className="card-title">{activePreset.name}</h3>
+                  <div
+                    className="eq-presets"
+                    role="tablist"
+                    aria-label="EQ presets"
+                  >
+                    {eqPresets.map((preset, i) => (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        role="tab"
+                        aria-selected={i === presetIndex}
+                        className={`eq-preset${i === presetIndex ? " active" : ""}`}
+                        onClick={() => setPresetIndex(i)}
+                      >
+                        {preset.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="eq">
-                  {bands.map(([hz, db], i) => (
+                  {activePreset.bands.map(([hz, db], i) => (
                     <div key={hz} className="eq-band" style={{ "--i": i }}>
                       <span>{db > 0 ? `+${db}` : db}</span>
                       <div className="eq-track">
@@ -361,6 +536,86 @@ export default function App() {
             )}
           </section>
         ))}
+
+        <section className="card" data-reveal>
+          <h2 className="card-title">Recent commits</h2>
+          <ul className="rows">
+            {commitsState === "ready" &&
+              commits.map((commit, i) => (
+                <li key={commit.id} className="row" style={{ "--i": i }}>
+                  <span className="row-key commit-meta">
+                    <span>{formatCommitDate(commit.date)}</span>
+                    <span className="commit-repo">{commit.repo}</span>
+                  </span>
+                  <span className="row-value">
+                    <a
+                      className="commit-link"
+                      href={commit.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {commit.message}
+                    </a>
+                  </span>
+                </li>
+              ))}
+            {commitsState === "loading" && (
+              <li className="row" style={{ "--i": 0 }}>
+                <span className="row-key">GitHub</span>
+                <span className="row-value">Loading recent commits…</span>
+              </li>
+            )}
+            {commitsState === "error" && (
+              <li className="row" style={{ "--i": 0 }}>
+                <span className="row-key">GitHub</span>
+                <span className="row-value">
+                  <a
+                    className="commit-link"
+                    href="https://github.com/Pavel-4n"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    View commit history on GitHub
+                  </a>
+                </span>
+              </li>
+            )}
+          </ul>
+        </section>
+
+        <section id="devices" className="devices-section">
+          <div className="card" data-reveal>
+            <h2 className="section-title">
+              <FlyText text="Devices" />
+            </h2>
+            <div className="section-meta">Collection · Test hardware</div>
+          </div>
+
+          <div className="devices-grid">
+            {devices.map((device, i) => (
+              <article
+                key={device.name}
+                className="card device-card"
+                data-reveal
+                style={{ "--i": i }}
+              >
+                <div className="device-photo" aria-hidden="true">
+                  <span>Photo coming soon</span>
+                </div>
+                <h3 className="device-name">{device.name}</h3>
+                <div className="section-meta device-meta">{device.meta}</div>
+                <ul className="rows">
+                  {device.details.map(([key, value], j) => (
+                    <li key={key} className="row" style={{ "--i": j }}>
+                      <span className="row-key">{key}</span>
+                      <span className="row-value">{value}</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </section>
 
         <section id="about" className="card" data-reveal>
           <h2 className="card-title">About</h2>
@@ -397,33 +652,6 @@ export default function App() {
           </a>
         </footer>
       </main>
-
-      <div
-        className="dock"
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && e.target.tagName === "INPUT" && matches[0]) {
-            scrollToSection(matches[0].id);
-          }
-        }}
-      >
-        {needle && (
-          <p className="dock-status" aria-live="polite">
-            {matches.length
-              ? `Found: ${matches.map((p) => p.title).join(", ")}`
-              : "No projects match."}
-          </p>
-        )}
-        <GlassTabDock
-          aria-label="Sections"
-          items={dockItems}
-          activeIndex={navItems.findIndex((item) => item.id === activeId)}
-          onChange={(i) => scrollToSection(navItems[i].id)}
-          searchIcon={searchGlyph}
-          searchPlaceholder="Search projects"
-          searchValue={query}
-          onSearch={setQuery}
-        />
-      </div>
-    </LiquidGlassFilter>
+    </>
   );
 }
