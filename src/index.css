@@ -646,6 +646,7 @@ a {
 .devices-grid {
   display: grid;
   grid-template-columns: 1fr;
+  grid-auto-rows: 1fr;
   gap: 0.6rem;
 }
 
@@ -666,14 +667,18 @@ a {
   margin-bottom: 0;
   display: flex;
   flex-direction: column;
+  height: 100%;
 }
 
 .device-photo {
-  aspect-ratio: 4 / 3;
+  width: 100%;
+  height: 180px;
   border-radius: 3px;
   border: 1px dashed var(--card-dots);
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
   margin-bottom: 0.7rem;
   font-family: 'Inter', -apple-system, sans-serif;
   font-size: 0.74rem;
@@ -681,6 +686,23 @@ a {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.device-photo--img {
+  border: 0;
+  padding: 0.25rem;
+}
+
+.device-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.device-card .rows {
+  margin-top: auto;
 }
 
 .device-name {

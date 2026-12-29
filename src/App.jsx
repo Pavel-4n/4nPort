@@ -129,7 +129,8 @@ function formatCommitDate(iso) {
 const devices = [
   {
     name: "iPod nano 7",
-    meta: "Purple · 2012",
+    meta: "2012 · Purple · 16 GB",
+    image: "shots/ipod-nano7-purple.png",
     details: [
       ["Role", "Primary NanoApps test device"],
       ["Projects", "Custom EQ · Folio 7"],
@@ -137,7 +138,8 @@ const devices = [
   },
   {
     name: "MacBook Pro",
-    meta: "2011",
+    meta: "2011 · 13-inch",
+    image: "shots/macbook-pro-2011.png",
     details: [
       ["Era", "Classic unibody Intel Mac"],
       ["Role", "Legacy tools & tinkering"],
@@ -145,7 +147,8 @@ const devices = [
   },
   {
     name: "iPhone 5s",
-    meta: "White",
+    meta: "2012 · White · 32 GB",
+    image: "shots/iphone-5s.png",
     details: [
       ["Chip", "Apple A7 (64-bit)"],
       ["Status", "In the collection"],
@@ -153,7 +156,8 @@ const devices = [
   },
   {
     name: "iPhone 5",
-    meta: "Slate · 64 GB",
+    meta: "2012 · Slate · 64 GB",
+    image: "shots/iphone-5.png",
     details: [
       ["OS", "iOS 6"],
       ["Note", "Classic skeuomorphic iOS"],
@@ -161,7 +165,8 @@ const devices = [
   },
   {
     name: "iPhone 11",
-    meta: "iOS 27.0.1",
+    meta: "2019 · White · 128 GB",
+    image: "shots/iphone-11.png",
     details: [
       ["Status", "Waiting for jailbreak"],
       ["Note", "Kept on current firmware"],
@@ -169,10 +174,20 @@ const devices = [
   },
   {
     name: "iPad (A16)",
-    meta: "iOS 27.2.1",
+    meta: "2025 · Yellow · 128 GB",
+    image: "shots/ipad-a16.png",
     details: [
       ["Status", "Waiting for jailbreak"],
       ["Note", "Kept on current firmware"],
+    ],
+  },
+  {
+    name: "iPad 3",
+    meta: "2012 · White · 32 GB",
+    image: "shots/ipad-3.png",
+    details: [
+      ["Display", "First Retina iPad (2012)"],
+      ["Status", "In the collection"],
     ],
   },
 ];
@@ -599,8 +614,20 @@ export default function App() {
                 data-reveal
                 style={{ "--i": i }}
               >
-                <div className="device-photo" aria-hidden="true">
-                  <span>Photo coming soon</span>
+                <div
+                  className={`device-photo${device.image ? " device-photo--img" : ""}`}
+                  aria-hidden={!device.image}
+                >
+                  {device.image ? (
+                    <img
+                      src={`${import.meta.env.BASE_URL}${device.image}`}
+                      alt={`${device.name} (${device.meta})`}
+                      decoding="async"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span>Photo coming soon</span>
+                  )}
                 </div>
                 <h3 className="device-name">{device.name}</h3>
                 <div className="section-meta device-meta">{device.meta}</div>
