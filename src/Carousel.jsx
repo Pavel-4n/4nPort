@@ -7,7 +7,7 @@ function Ipod({ screen, alt }) {
     <div className="ipod">
       <img
         className="ipod-photo"
-        src={`${base}shots/ipod-nano7.jpg`}
+        src={`${base}shots/ipod-nano7-purple.png`}
         alt=""
         width="488"
         height="931"

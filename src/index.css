@@ -377,25 +377,18 @@ body {
 
 .ipod {
   position: relative;
+  filter: brightness(0.72);
+  transition: filter 0.7s ease;
 }
 
-.ipod::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 3px;
-  background: #000;
-  opacity: 0.28;
-  pointer-events: none;
-  transition: opacity 0.7s ease;
-}
 
-.slide.current .ipod::after {
-  opacity: 0;
+
+.slide.current .ipod {
+  filter: brightness(1);
 }
 
 .reflection {
-  margin-top: 3px;
+  margin-top: -10px;
   transform: scaleY(-1);
   height: 0;
   opacity: 0.38;
@@ -422,10 +415,13 @@ body {
 
 .ipod-screen {
   position: absolute;
-  left: 10%;
-  top: 6.8%;
-  width: 77.4%;
-  height: 72.5%;
+  left: 50%;
+  top: 8.1%;
+  width: 74.1%;
+  height: auto;
+  aspect-ratio: 240 / 432;
+  transform: translateX(-50%) scaleX(1.01);
+  border-radius: 1px;
 }
 
 .slide figcaption {
